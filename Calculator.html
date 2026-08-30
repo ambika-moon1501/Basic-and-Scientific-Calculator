@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scientific Calculator</title>
+<style>
+  :root {
+    --body-metal: #2b2f36;
+    --body-metal-dark: #1c1f24;
+    --screen-bg: #a8c9a5;
+    --screen-glow: #c8e6c0;
+    --ink: #16281a;
+    --key-face: #3a3f47;
+    --key-face-light: #454b54;
+    --key-op: #c96a3f;
+    --key-op-dark: #a8542f;
+    --key-fn: #4a5568;
+    --amber: #e0a458;
+    --font-display: 'Courier New', monospace;
+    --font-ui: 'Segoe UI', Tahoma, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 0%, #3a3f4a, #14161a 70%);
+    font-family: var(--font-ui);
+    padding: 24px;
+  }
+
+  .calculator {
+    width: 380px;
+    max-width: 100%;
+    background: linear-gradient(160deg, var(--body-metal), var(--body-metal-dark));
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow:
+      0 30px 60px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.08),
+      inset 0 -2px 0 rgba(0,0,0,0.4);
+    border: 1px solid #050607;
+  }
+
+  .brand-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 4px 10px 4px;
+  }
+
+  .brand {
+    color: var(--amber);
+    font-size: 13px;
+    letter-spacing: 3px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .brand-sub {
+    color: #7a828f;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .screen {
+    background: linear-gradient(180deg, var(--screen-bg), #9cc199);
+    border-radius: 10px;
+    padding: 18px 16px;
+    margin-bottom: 16px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.04) 0px,
+      rgba(0,0,0,0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+  }
+
+  #expression {
+    min-height: 18px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    color: var(--ink);
+    opacity: 0.65;
+    text-align: right;
+    white-space: nowrap;
+    overflow-x: auto;
+    letter-spacing: 1px;
+  }
+
+  #result {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: bold;
+    color: var(--ink);
+    text-align: right;
+    white-space: nowrap;
+    overflow-x: auto;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(22,40,26,0.25);
+  }
+
+  .mode-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 2px 12px 2px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    background: var(--key-fn);
+    color: #d8dde5;
+    border: none;
+    padding: 7px 0;
+    font-size: 11px;
+    letter-spacing: 1px;
+    border-radius: 6px;
+    margin-right: 6px;
+    cursor: pointer;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25), 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .mode-btn:last-child { margin-right: 0; }
+  .mode-btn:hover { background: #57606d; }
+  .mode-btn.active { background: var(--amber); color: #241a0a; }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  button.key {
+    border: none;
+    border-radius: 9px;
+    padding: 13px 0;
+    font-size: 15px;
+    font-family: var(--font-ui);
+    color: #eef0f3;
+    background: linear-gradient(180deg, var(--key-face-light), var(--key-face));
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.12),
+      0 3px 0 #17191d,
+      0 4px 6px rgba(0,0,0,0.4);
+    cursor: pointer;
+    transition: transform 0.05s ease, box-shadow 0.05s ease;
+    user-select: none;
+  }
+
+  button.key:active {
+    transform: translateY(3px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 0 0 #17191d;
+  }
+
+  button.key.op {
+    background: linear-gradient(180deg, var(--key-op), var(--key-op-dark));
+    color: #fff2ea;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 3px 0 #7c3a1e, 0 4px 6px rgba(0,0,0,0.4);
+  }
+
+  button.key.fn {
+    font-size: 12.5px;
+    color: #cbd2dc;
+  }
+
+  button.key.wide { grid-column: span 2; }
+
+  button.key.equals {
+    background: linear-gradient(180deg, #4f9d6e, #367850);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 3px 0 #23543a, 0 4px 6px rgba(0,0,0,0.4);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 420px) {
+    button.key { font-size: 13px; padding: 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="brand-row">
+    <span class="brand">Model SC-1</span>
+    <span class="brand-sub">DEG</span>
+  </div>
+
+  <div class="screen">
+    <div id="expression"></div>
+    <div id="result">0</div>
+  </div>
+
+  <div class="mode-row">
+    <button class="mode-btn active" id="basicModeBtn" onclick="setMode('basic')">BASIC</button>
+    <button class="mode-btn" id="sciModeBtn" onclick="setMode('sci')">SCIENTIFIC</button>
+  </div>
+
+  <!-- Scientific function row (toggleable) -->
+  <div class="keys" id="sciRow" style="margin-bottom:8px;">
+    <button class="key fn" onclick="pressFn('sin(')">sin</button>
+    <button class="key fn" onclick="pressFn('cos(')">cos</button>
+    <button class="key fn" onclick="pressFn('tan(')">tan</button>
+    <button class="key fn" onclick="pressFn('log(')">log</button>
+    <button class="key fn" onclick="pressFn('ln(')">ln</button>
+
+    <button class="key fn" onclick="pressFn('sqrt(')">√</button>
+    <button class="key fn" onclick="pressValue('^')">x^y</button>
+    <button class="key fn" onclick="pressFn('fact(')">n!</button>
+    <button class="key fn" onclick="pressValue('pi')">π</button>
+    <button class="key fn" onclick="pressValue('e')">e</button>
+  </div>
+
+  <div class="keys">
+    <button class="key fn" onclick="clearAll()">AC</button>
+    <button class="key fn" onclick="backspace()">⌫</button>
+    <button class="key fn" onclick="pressValue('(')">(</button>
+    <button class="key fn" onclick="pressValue(')')">)</button>
+    <button class="key op" onclick="pressValue('/')">÷</button>
+
+    <button class="key" onclick="pressValue('7')">7</button>
+    <button class="key" onclick="pressValue('8')">8</button>
+    <button class="key" onclick="pressValue('9')">9</button>
+    <button class="key fn" onclick="pressValue('%')">%</button>
+    <button class="key op" onclick="pressValue('*')">×</button>
+
+    <button class="key" onclick="pressValue('4')">4</button>
+    <button class="key" onclick="pressValue('5')">5</button>
+    <button class="key" onclick="pressValue('6')">6</button>
+    <button class="key fn" onclick="pressValue('1/(')">1/x</button>
+    <button class="key op" onclick="pressValue('-')">−</button>
+
+    <button class="key" onclick="pressValue('1')">1</button>
+    <button class="key" onclick="pressValue('2')">2</button>
+    <button class="key" onclick="pressValue('3')">3</button>
+    <button class="key fn" onclick="toggleSign()">±</button>
+    <button class="key op" onclick="pressValue('+')">+</button>
+
+    <button class="key wide" onclick="pressValue('0')">0</button>
+    <button class="key" onclick="pressValue('.')">.</button>
+    <button class="key equals" onclick="calculate()" style="grid-column: span 2;">=</button>
+  </div>
+</div>
+
+<script>
+  let expression = "";
+  const expressionEl = document.getElementById('expression');
+  const resultEl = document.getElementById('result');
+  const sciRow = document.getElementById('sciRow');
+
+  // Start in basic mode: hide scientific row
+  sciRow.classList.add('hidden');
+
+  function setMode(mode) {
+    const basicBtn = document.getElementById('basicModeBtn');
+    const sciBtn = document.getElementById('sciModeBtn');
+    if (mode === 'sci') {
+      sciRow.classList.remove('hidden');
+      sciBtn.classList.add('active');
+      basicBtn.classList.remove('active');
+    } else {
+      sciRow.classList.add('hidden');
+      basicBtn.classList.add('active');
+      sciBtn.classList.remove('active');
+    }
+  }
+
+  function updateScreen() {
+    expressionEl.textContent = expression;
+  }
+
+  function pressValue(val) {
+    expression += val;
+    updateScreen();
+  }
+
+  function pressFn(fn) {
+    expression += fn;
+    updateScreen();
+  }
+
+  function clearAll() {
+    expression = "";
+    resultEl.textContent = "0";
+    updateScreen();
+  }
+
+  function backspace() {
+    expression = expression.slice(0, -1);
+    updateScreen();
+  }
+
+  function toggleSign() {
+    // Wrap the whole current expression in a negation - simple approach
+    if (expression.startsWith('-(') && expression.endsWith(')')) {
+      expression = expression.slice(2, -1);
+    } else {
+      expression = `-(${expression})`;
+    }
+    updateScreen();
+  }
+
+  // Factorial helper
+  function fact(n) {
+    n = Math.round(n);
+    if (n < 0) return NaN;
+    if (n === 0 || n === 1) return 1;
+    let result = 1;
+    for (let i = 2; i <= n; i++) result *= i;
+    return result;
+  }
+
+  function evaluateExpression(expr) {
+    // Convert user-friendly notation into JS-evaluable notation
+    let jsExpr = expr
+      .replace(/\^/g, '**')
+      .replace(/pi/g, 'Math.PI')
+      .replace(/\be\b/g, 'Math.E')
+      .replace(/sin\(/g, 'Math.sin(toRad(')
+      .replace(/cos\(/g, 'Math.cos(toRad(')
+      .replace(/tan\(/g, 'Math.tan(toRad(')
+      .replace(/log\(/g, 'Math.log10(')
+      .replace(/ln\(/g, 'Math.log(')
+      .replace(/sqrt\(/g, 'Math.sqrt(')
+      .replace(/fact\(([^)]+)\)/g, 'fact($1)');
+
+    // Close the extra paren opened for trig degree conversion
+    jsExpr = jsExpr.replace(/toRad\(([^()]*(\([^()]*\))?[^()]*)\)/g, 'toRad($1))');
+
+    return jsExpr;
+  }
+
+  function toRad(deg) {
+    return deg * Math.PI / 180;
+  }
+
+  function calculate() {
+    if (!expression) return;
+    try {
+      const jsExpr = evaluateExpression(expression);
+      // eslint-disable-next-line no-new-func
+      const value = Function('"use strict"; const toRad = ' + toRad.toString() + '; const fact = ' + fact.toString() + '; return (' + jsExpr + ')')();
+
+      if (value === undefined || Number.isNaN(value) || !Number.isFinite(value)) {
+        resultEl.textContent = "Error";
+      } else {
+        const rounded = Math.round(value * 1e10) / 1e10;
+        resultEl.textContent = rounded.toString();
+      }
+    } catch (err) {
+      resultEl.textContent = "Error";
+    }
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', (e) => {
+    const allowed = "0123456789+-*/().%";
+    if (allowed.includes(e.key)) {
+      pressValue(e.key);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      calculate();
+    } else if (e.key === "Backspace") {
+      backspace();
+    } else if (e.key === "Escape") {
+      clearAll();
+    }
+  });
+</script>
+
+</body>
+</html>
